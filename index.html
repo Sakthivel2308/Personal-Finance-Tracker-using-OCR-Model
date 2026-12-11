@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="eSn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance Tracker</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Cropper.js (for cropping before OCR) -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+</head>
+<body>
+  <!-- Auth Modal -->
+  <div class="auth" id="auth">
+    <div class="auth-card auth-grid">
+      <div class="auth-hero">
+        <div class="auth-hero-inner">
+          <div class="brand">
+            <span class="brand-logo">💰</span>
+            <span class="brand-name">Finance Tracker</span>
+          </div>
+          <h2>Track your money with clarity</h2>
+          <p>Visualize income, control expenses, and grow your balance with ease.</p>
+          <ul class="benefits">
+            <li>Real-time charts</li>
+            <li>Secure per-user data</li>
+            <li>Simple and fast</li>
+          </ul>
+        </div>
+      </div>
+      <div class="auth-panel">
+        <div class="auth-tabs">
+          <button id="showLogin" class="active">Login</button>
+          <button id="showSignup">Signup</button>
+        </div>
+        <form id="loginForm" class="auth-form">
+          <label>Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter your username" autocomplete="username" />
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" />
+          <button type="submit" class="primary">Login</button>
+        </form>
+        <form id="signupForm" class="auth-form hidden">
+          <label>Username</label>
+          <input type="text" id="signupUsername" placeholder="Create a username" autocomplete="username" />
+          <label>Password</label>
+          <input type="password" id="signupPassword" placeholder="Create a password" autocomplete="new-password" />
+          <button type="submit" class="primary">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div class="app hidden">
+    <h1>💰 Personal Finance Tracker</h1>
+    <div class="session-bar">
+      <span id="welcomeUser"></span>
+      <button id="logoutBtn" class="hidden">Logout</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+      <div class="card income">
+        <img src="https://img.icons8.com/color/96/money.png" alt="Income">
+        <h2>Income</h2>
+        <p id="income">₹0</p>
+      </div>
+      <div class="card expense">
+        <img src="https://img.icons8.com/color/96/bill.png" alt="Expense">
+        <h2>Expenses</h2>
+        <p id="expense">₹0</p>
+      </div>
+      <div class="card balance">
+        <img src="https://img.icons8.com/color/96/bank.png" alt="Balance">
+        <h2>Balance</h2>
+        <p id="balance">₹0</p>
+      </div>
+    </div>
+
+    <!-- Add Transaction -->
+    <div class="inputs">
+      <input type="text" id="desc" placeholder="Description" />
+      <input type="number" id="amount" placeholder="Amount" />
+      <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+      </select>
+      <button id="addBtn">➕ Add</button>
+      <button id="scanBtn" class="scanner-btn">📷 Scan Bill</button>
+      <button id="viewImagesBtn" class="scanner-btn">🖼️ View Stored Images</button>
+    </div>
+
+    <!-- Filter -->
+    <div class="filters">
+      <button onclick="filterTransactions('all')">All</button>
+      <button onclick="filterTransactions('income')">Income</button>
+      <button onclick="filterTransactions('expense')">Expense</button>
+      <button class="reset" onclick="resetData()">Reset All</button>
+    </div>
+
+    <!-- Transaction History -->
+    <h2>📑 Transactions</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Edit</th>
+          <th>Delete</th>
+          <th>View Image</th>
+        </tr>
+      </thead>
+      <tbody id="transactions"></tbody>
+    </table>
+
+    <!-- Charts -->
+    <h2>📊 Income vs Expense</h2>
+    <div class="chart-container">
+      <canvas id="financeChart"></canvas>
+    </div>
+
+    <h2>📈 Balance Over Time</h2>
+    <div class="chart-container">
+      <canvas id="balanceChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Bill Scanner Modal -->
+  <div class="scanner-modal" id="scannerModal">
+    <div class="scanner-content">
+      <div class="scanner-header">
+        <h3>📷 Bill Scanner</h3>
+        <button class="close-scanner" id="closeScanner">&times;</button>
+      </div>
+      <div class="scanner-body">
+        <div class="scanner-options">
+          <button id="useCameraBtn" class="option-btn active">📷 Use Camera</button>
+          <button id="uploadFileBtn" class="option-btn">📁 Upload Image</button>
+        </div>
+        
+        <div id="cameraSection">
+          <video id="camera" autoplay muted></video>
+          <canvas id="canvas" style="display: none;"></canvas>
+          <div class="scanner-controls">
+            <button id="captureBtn" class="capture-btn">📸 Capture</button>
+            <button id="retakeBtn" class="retake-btn hidden">🔄 Retake</button>
+            <button id="processBtn" class="process-btn hidden">🔍 Extract Amount</button>
+          </div>
+        </div>
+        
+        <div id="uploadSection" class="hidden">
+          <div class="file-upload-area">
+            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            <div class="upload-zone" id="uploadZone">
+              <div class="upload-icon">📁</div>
+              <p>Click to select bill image or drag & drop</p>
+              <p class="upload-hint">Supports JPG, PNG, GIF</p>
+            </div>
+          </div>
+          <div class="upload-controls">
+            <button id="processUploadBtn" class="process-btn hidden">🔍 Extract Amount</button>
+          </div>
+        </div>
+        <div class="scanner-preview hidden" id="scannerPreview">
+          <img id="previewImg" alt="Captured bill">
+          <div class="extracted-text">
+            <h4>Extracted Text:</h4>
+            <p id="extractedText"></p>
+            <div class="amount-input">
+              <label>Detected Amount:</label>
+              <input type="number" id="scannedAmount" placeholder="Auto-detected amount">
+              <input type="text" id="scannedDesc" placeholder="Description (optional)">
+              <button id="addScannedBtn" class="hidden">Add as Expense</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Gallery Modal -->
+  <div class="gallery-modal" id="galleryModal">
+    <div class="gallery-content">
+      <div class="gallery-header">
+        <h3>🖼️ Stored Bill Images</h3>
+        <button class="close-gallery" id="closeGallery">&times;</button>
+      </div>
+      <div class="gallery-body">
+        <div id="galleryGrid" class="gallery-grid">
+          <!-- Images will be loaded here -->
+        </div>
+        <div id="galleryEmpty" class="gallery-empty hidden">
+          <p>No images stored yet. Scan or upload bills to store them here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Tesseract.js -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <script src="a.js"></script>
+</body>
+</html>
